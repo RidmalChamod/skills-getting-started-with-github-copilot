@@ -1,4 +1,5 @@
 from copy import deepcopy
+from urllib.parse import quote
 
 import pytest
 from fastapi.testclient import TestClient
@@ -43,7 +44,7 @@ def test_signup_adds_participant(client):
 
     # Act
     response = client.post(
-        f"/activities/{activity_name}/signup",
+        f"/activities/{quote(activity_name, safe='')}/signup",
         params={"email": email},
     )
 
@@ -52,7 +53,8 @@ def test_signup_adds_participant(client):
     assert response.json() == {
         "message": f"Signed up {email} for {activity_name}"
     }
-    assert email in activities[activity_name]["participants"]
+    updated_activities = client.get("/activities").json()
+    assert email in updated_activities[activity_name]["participants"]
 
 
 def test_signup_rejects_unknown_activity(client):
@@ -61,7 +63,7 @@ def test_signup_rejects_unknown_activity(client):
 
     # Act
     response = client.post(
-        f"/activities/{activity_name}/signup",
+        f"/activities/{quote(activity_name, safe='')}/signup",
         params={"email": "new.student@mergington.edu"},
     )
 
@@ -77,7 +79,7 @@ def test_signup_rejects_duplicate_participant(client):
 
     # Act
     response = client.post(
-        f"/activities/{activity_name}/signup",
+        f"/activities/{quote(activity_name, safe='')}/signup",
         params={"email": email},
     )
 
@@ -97,7 +99,7 @@ def test_signup_rejects_full_activity(client):
 
     # Act
     response = client.post(
-        f"/activities/{activity_name}/signup",
+        f"/activities/{quote(activity_name, safe='')}/signup",
         params={"email": "new.student@mergington.edu"},
     )
 
@@ -113,7 +115,7 @@ def test_unregister_removes_participant(client):
 
     # Act
     response = client.delete(
-        f"/activities/{activity_name}/unregister",
+        f"/activities/{quote(activity_name, safe='')}/unregister",
         params={"email": email},
     )
 
@@ -122,7 +124,8 @@ def test_unregister_removes_participant(client):
     assert response.json() == {
         "message": f"Unregistered {email} from {activity_name}"
     }
-    assert email not in activities[activity_name]["participants"]
+    updated_activities = client.get("/activities").json()
+    assert email not in updated_activities[activity_name]["participants"]
 
 
 def test_unregister_rejects_unknown_activity(client):
@@ -131,7 +134,7 @@ def test_unregister_rejects_unknown_activity(client):
 
     # Act
     response = client.delete(
-        f"/activities/{activity_name}/unregister",
+        f"/activities/{quote(activity_name, safe='')}/unregister",
         params={"email": "student@mergington.edu"},
     )
 
@@ -147,7 +150,7 @@ def test_unregister_rejects_student_not_signed_up(client):
 
     # Act
     response = client.delete(
-        f"/activities/{activity_name}/unregister",
+        f"/activities/{quote(activity_name, safe='')}/unregister",
         params={"email": email},
     )
 
